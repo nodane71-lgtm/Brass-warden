@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brass Warden 3D</title>
+<meta name="claude:search" content="Brass Warden 3D is an action game in a 3D arena. You move a fighter backed by a giant clockwork guardian, punching and unleashing a flurry against waves of shadow enemies.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:inherit;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0}
+body{background:#0e1a2b;color:#fff;font:600 1rem system-ui,sans-serif;display:flex;flex-direction:column}
+#view,nav,nav button{touch-action:none}
+#custom{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#custom input,#custom select{vertical-align:middle;height:36px;font:inherit}
+#hud{padding:12px 76px 12px 8px;min-height:60px;text-align:center}
+#open{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;width:64px;height:44px;border-radius:12px;z-index:1}
+#view{flex:1;min-height:0;overflow:hidden}
+nav{display:grid;grid-template-columns:1fr 60px 60px 60px;grid-template-rows:60px 60px;gap:20px 14px;padding:18px 12px}
+nav button{width:60px;height:60px;padding:0;font-size:.85rem}
+#stick{grid-row:span 2;align-self:center}
+[data-k=q]{grid-area:1/2}[data-k=t]{grid-area:1/3}[data-k=b]{grid-area:1/4}[data-k=h]{grid-area:2/2}[data-k=a]{grid-area:2/3}[data-k=j]{grid-area:2/4}
+#stick{width:124px;height:124px;border-radius:50%;background:#1c2e47;border:2px solid #c99a3b;position:relative}
+#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#c99a3b;pointer-events:none}
+button{width:68px;height:68px;border:2px solid #c99a3b;border-radius:50%;background:#1c2e47;color:#fff;font:inherit}
+button:active{background:#c99a3b}
+#menu,#win{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:safe center;gap:14px;padding:24px;background:#0e1a2bee;text-align:center;overflow:auto}
+#menu button,#win button{width:100%;height:auto;min-height:76px;border-radius:14px;flex:none}
+[hidden]{display:none!important}
+.bar{position:relative;height:22px;margin:0 12px 6px;background:#263449;border-radius:8px;overflow:hidden;flex:none;font-size:.85rem;line-height:22px;text-align:center}
+.bar i{position:absolute;left:0;top:0;bottom:0}
+.bar span{position:relative;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<button id="open">Menu</button>
+<div id="menu"><h1>Brass Warden</h1><div>Choose your character. Picking one starts a new game.</div><button id="resume" hidden>Resume</button><div id="custom"><label>Shirt <input type="color" id="shirt" value="#3d7be0"></label><label>Trousers <input type="color" id="jeans" value="#35507a"></label><label>Shoes <input type="color" id="shoe" value="#eeeeee"></label><label>Skin <input type="color" id="skin" value="#d9a273"></label><label>Hair <input type="color" id="hair" value="#3a2418"></label><label>Style <select id="style"><option>Short</option><option>Mohawk</option><option>Bald</option></select></label><label>Coat <input type="color" id="coat" value="#2f6b4f"></label><label><input type="checkbox" id="wear" checked> Wear coat</label></div></div>
+<div id="win" hidden><h1>Haze of Misery defeated</h1><button id="dive">Dive into the submarine</button><button id="home">Main menu</button></div>
+<div id="hud" aria-live="polite">Loading…</div>
+<div class="bar" id="hpBar"><i style="background:#d6455d"></i><span></span></div>
+<div class="bar" id="b1"><i style="background:#1f8f7a"></i><span></span></div>
+<div class="bar" id="b2"><i style="background:#8a5fd0"></i><span></span></div>
+<div id="view"></div>
+<nav>
+<div id="stick" role="application" aria-label="Movement thumbstick"><div id="knob"></div></div>
+<button data-k="q">Barrage</button><button data-k="h">Heavy</button><button data-k="a">Punch</button><button data-k="b">Shield Smash</button><button data-k="t">Time Stop</button><button data-k="j">Jump</button>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const view=document.getElementById("view"),hud=document.getElementById("hud");
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));view.append(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0e1a2b);scene.fog=new THREE.Fog(0x0e1a2b,18,40);
+const cam=new THREE.PerspectiveCamera(60,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xbfdcff,0x202030,.9));
+const sun=new THREE.DirectionalLight(0xffe2b0,.8);sun.position.set(4,10,6);scene.add(sun);
+const mat=(c,e=0)=>new THREE.MeshStandardMaterial({color:c,emissive:e,metalness:.3,roughness:.45});
+const mesh=(geo,m,x=0,y=0,z=0,p=scene)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
+const cache={},memo=(k,f)=>cache[k]||(cache[k]=f());
+const box=(a,b,c)=>memo([a,b,c],()=>{const r=Math.min(a,b,c)*.4,g=new THREE.BoxGeometry(a,b,c,8,8,8),P=g.attributes.position,N=g.attributes.normal,v=new THREE.Vector3(),q=new THREE.Vector3(),lim=new THREE.Vector3(a/2-r,b/2-r,c/2-r),low=lim.clone().negate();
+ for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);q.copy(v).clamp(low,lim);v.sub(q).normalize();N.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(q);P.setXYZ(i,v.x,v.y,v.z)}return g}),ball=r=>memo(r,()=>new THREE.SphereGeometry(r,32,24));
+const n0=scene.children.length;
+mesh(new THREE.CylinderGeometry(14,14,.5,48),mat(0x6e6a66),0,-.25,0);
+const grid=new THREE.GridHelper(20,10,0x4a4744,0x4a4744);grid.position.y=.02;scene.add(grid);
+mesh(box(3,.04,14),mat(0x8e2433),0,.03,-5);
+const stone=mat(0x8b8a90),roof=mat(0x6b2f3f),wood=mat(0x4a2e1c),fire=mat(0xffb347,0xff7a1a);
+for(let i=0;i<32;i++){const a=i/32*Math.PI*2,g=new THREE.Group();g.position.set(Math.sin(a)*14,0,Math.cos(a)*14);g.rotation.y=a;scene.add(g);
+ mesh(box(2.8,2,.8),stone,0,1,0,g);for(const x of[-.7,.7])mesh(box(.7,.5,.8),stone,x,2.25,0,g);
+ if(i%4===2){mesh(box(.15,.5,.15),wood,0,1.6,-.5,g);mesh(ball(.18),fire,0,2,-.5,g)}}
+const tower=(x,z,r,h)=>{mesh(new THREE.CylinderGeometry(r,r,h,12),stone,x,h/2,z);mesh(new THREE.ConeGeometry(r*1.3,r*1.6,12),roof,x,h+r*.8,z)};
+for(const x of[-10,10])for(const z of[-10,10])tower(x,z,1.3,5);
+mesh(box(10,7,4),stone,0,3.5,-19);mesh(box(3,3.6,.2),wood,0,1.8,-16.9);tower(-6,-19,2,10);tower(6,-19,2,10);
+for(const x of[-3,3])mesh(box(1.2,2.6,.1),roof,x,4.6,-16.9);
+const castle=scene.children.slice(n0),ship=new THREE.Group();scene.add(ship);ship.visible=false;let sub=false;
+{const steel=mat(0x4d6066),dark=mat(0x2b383d),copper=mat(0xb5703c),sea=mat(0x2fb8d8,0x14708a),lamp=mat(0xff5a4a,0xc02010),put=(g,m,x,y,z)=>mesh(g,m,x,y,z,ship);
+ put(box(14,.5,26),steel,0,-.25,0);for(let z=-12;z<=12;z+=3)put(box(13,.03,.08),dark,0,.02,z);
+ for(const s of[-1,1]){put(box(.5,1.8,26),dark,s*7,.9,0);
+  for(const y of[2.1,2.5])put(new THREE.CylinderGeometry(.14,.14,26,8),copper,s*7,y,0).rotation.x=Math.PI/2;
+  for(let z=-10;z<=10;z+=5){put(new THREE.TorusGeometry(.55,.14,8,20),copper,s*6.7,1,z).rotation.y=Math.PI/2;put(box(.05,.8,.8),sea,s*6.73,1,z);put(box(.35,3,.35),steel,s*6.9,1.5,z+2.5);put(ball(.14),lamp,s*6.8,3.1,z+2.5)}}
+ for(const z of[-13,13]){put(box(14,2.4,.5),dark,0,1.2,z);put(new THREE.TorusGeometry(1,.18,8,24),copper,0,1.2,z-Math.sign(z)*.3)}
+ for(const x of[-4.5,4.5]){put(box(2,1,.8),steel,x,.5,-12.3);put(box(1.5,.5,.1),sea,x,1.2,-12)}}
+function setMap(s){sub=s;castle.forEach(o=>o.visible=!s);ship.visible=s;scene.background.set(s?0x04202b:0x0e1a2b);scene.fog.color.copy(scene.background)}
+function keep(p){if(sub){p.x=Math.max(-6,Math.min(6,p.x));p.z=Math.max(-12,Math.min(12,p.z))}else{const d=Math.hypot(p.x,p.z);if(d>12){p.x*=12/d;p.z*=12/d}}}
+const hero=new THREE.Group();scene.add(hero);
+const shirt=mat(0x3d7be0),skin=mat(0xd9a273),jeans=mat(0x35507a),shoe=mat(0xeeeeee),hair=mat(0x3a2418);
+mesh(box(.6,.7,.4),shirt,0,.85,0,hero);
+const arms=[-.41,.41].map(x=>{const a=new THREE.Group();a.position.set(x,1.15,0);hero.add(a);mesh(box(.2,.3,.26),shirt,0,-.12,0,a);mesh(box(.17,.34,.2),skin,0,-.43,0,a);return a});
+const short=[mesh(box(.44,.14,.46),hair,0,1.62,-.02,hero),mesh(box(.44,.35,.12),hair,0,1.42,-.24,hero)],mohawk=mesh(box(.12,.3,.46),hair,0,1.72,-.02,hero);mohawk.visible=false;
+for(const[id,m]of Object.entries({shirt,jeans,shoe,skin,hair}))document.getElementById(id).oninput=e=>m.color.set(e.target.value);
+document.getElementById("style").onchange=e=>{short.forEach(o=>o.visible=e.target.value==="Short");mohawk.visible=e.target.value==="Mohawk"};
+const coat=mat(0x2f6b4f),copper=mat(0xb5703c),gear2=[];
+const wear=(w,h,d,x,y,z,p=hero,m=coat)=>{const o=mesh(box(w,h,d),m,x,y,z,p);gear2.push(o);return o};
+wear(.66,.74,.06,0,.84,-.23);for(const s of[-1,1]){wear(.19,.74,.06,s*.23,.84,.23);wear(.05,.74,.48,s*.32,.84,0)}
+wear(.46,.24,.2,0,1.1,-.34);for(const y of[1.05,.87,.69])wear(.12,.05,.04,.15,y,.27,hero,copper);
+arms.forEach(a=>wear(.23,.4,.29,0,-.17,0,a));
+const tails=[-.17,.17].map(x=>{const o=wear(.31,.5,.06,x,.5,-.24);o.geometry=o.geometry.clone().translate(0,-.25,0);return o});
+document.getElementById("coat").oninput=e=>coat.color.set(e.target.value);
+document.getElementById("wear").onchange=e=>gear2.forEach(o=>o.visible=e.target.checked);
+[-.1,.1].forEach(x=>mesh(ball(.035),mat(0x222222),x,1.38,.28,hero));
+const legs=[-.16,.16].map(x=>{const g=box(.25,.5,.3).clone();g.translate(0,-.25,0);const l=mesh(g,jeans,x,.5,0,hero);mesh(box(.27,.14,.42),shoe,0,-.43,.06,l);return l});mesh(ball(.3),skin,0,1.35,0,hero);
+const warden=new THREE.Group();scene.add(warden);
+const brass=mat(0xc99a3b,0x2a1c00),teal=mat(0x3fffd8,0x1fbfa0);
+mesh(box(1.5,1.2,.8),brass,0,2,0,warden);
+mesh(new THREE.CylinderGeometry(.35,.45,.6,32),brass,0,2.95,0,warden);
+mesh(box(.5,.1,.1),teal,0,2.98,.42,warden);
+const gear=mesh(new THREE.TorusGeometry(.95,.12,12,48),brass,0,2.3,-.6,warden);
+mesh(ball(.25),teal,0,2,.45,warden);
+mesh(new THREE.ConeGeometry(.55,1.3,8),teal,0,.8,0,warden).rotation.x=Math.PI;
+const fists=[-1,1].map(s=>mesh(box(.55,.55,.7),brass,s*1.2,1.8,.3,warden));
+const models={"Cogsworn Vale":new THREE.Group(),"Rime Sable":new THREE.Group(),"Ashen Korr":new THREE.Group(),"Marigold Finch":new THREE.Group()};
+warden.children.filter(o=>!fists.includes(o)).forEach(o=>models["Cogsworn Vale"].add(o));
+Object.values(models).forEach(g=>warden.add(g));
+const part=(n,geo,m,x,y,z,rz=0)=>{const o=mesh(geo,m,x,y,z,models[n]);o.rotation.z=rz;return o};
+const cone=(r,h,s=24)=>new THREE.ConeGeometry(r,h,s),gem=r=>ball(r);
+const k="Cogsworn Vale",silver=mat(0xd7dde5,0x22262c);
+part(k,ball(.43),brass,0,3.2,0);part(k,box(.07,.42,.07),silver,0,3.05,.45);part(k,box(.12,.55,.7),teal,0,3.75,-.1);
+for(const s of[-1,1]){part(k,ball(.45),silver,s*.9,2.55,0).scale.y=.75;part(k,box(.4,.85,.45),silver,s*.4,.85,.05)}
+part(k,box(1.55,.2,.9),silver,0,1.45,0);
+part(k,box(1.2,1.3,.16),silver,-1.2,2,.75);const tip=part(k,cone(.6,.75),silver,-1.2,.975,.75);tip.rotation.x=Math.PI;tip.scale.z=.13;part(k,box(.2,1.05,.08),teal,-1.2,1.93,.86);part(k,box(.72,.2,.08),teal,-1.2,2.13,.86);
+const shield=new THREE.Group();models[k].children.slice(-4).forEach(o=>shield.add(o));models[k].add(shield);
+const sword=new THREE.Group();models[k].add(sword);
+for(const[g,m,y]of[[box(.18,2,.08),silver,1.4],[cone(.1,.35),silver,2.55],[box(.7,.14,.16),brass,.35],[box(.13,.75,.13),brass,0]])mesh(g,m,0,y,0,sword);
+let n="Rime Sable";part(n,gem(.8),brass,0,2,0).scale.y=1.4;part(n,gem(.38),brass,0,3.35,0);part(n,cone(.12,.7),teal,0,3.3,.55).rotation.x=Math.PI/2;part(n,cone(.3,1.4),teal,0,.8,0).rotation.x=Math.PI;
+for(const s of[-1,1])for(let i=0;i<4;i++)part(n,cone(.16,1.5-i*.2),teal,s*(.8+i*.35),2.7-i*.3,-.5,-s*(.6+i*.25));
+n="Ashen Korr";part(n,ball(1.15),brass,0,2,0);part(n,box(.8,.6,.7),brass,0,3.25,.15);part(n,box(.6,.12,.1),teal,0,3.3,.53);part(n,ball(.35),teal,0,2,1);
+for(const s of[-1,1]){part(n,ball(.6),brass,s*1.2,2.7,0);part(n,cone(.18,.9),teal,s*.55,3.8,0,-s*.5);part(n,box(.45,.9,.5),brass,s*.5,.7,0)}
+n="Marigold Finch";part(n,ball(.6),brass,0,2,0).scale.y=1.3;part(n,ball(.42),brass,0,3.05,0);part(n,cone(.16,.6),teal,0,3,.6).rotation.x=Math.PI/2;
+for(const s of[-1,1]){part(n,ball(.08),teal,s*.18,3.15,.38);part(n,box(1.5,.12,.6),brass,s*1.25,2.5,-.4,s*.45);part(n,box(1.1,.1,.4),teal,s*1.3,2.15,-.45,s*.25)}
+for(let i=-1;i<2;i++)part(n,box(.18,1.2,.08),teal,i*.25,1,-.3,i*.35);
+function setModel(name){for(const[k,g]of Object.entries(models))g.visible=k===name;
+ const geo=name==="Rime Sable"?gem(.42):name==="Ashen Korr"?ball(.55):name==="Marigold Finch"?ball(.3):box(.55,.55,.7);fists.forEach(f=>f.geometry=geo);document.querySelector("[data-k=a]").textContent=name==="Cogsworn Vale"?"Slash":"Punch"}
+setModel("Cogsworn Vale");
+let foes=[],sparks=[],keys={},hp,meter,wave,cool,punch,flurry,tick,side=1,shake=0,over;
+const focus=new THREE.Vector3();let wind=0,smash=0,rush=0,rest=0,knives=[],yaw=0,heavy=0,clock=0,stop=0,pitch=.55,vy=0,sx=0,sy=0,step=0;
+const stick=document.getElementById("stick"),knob=document.getElementById("knob");
+function steer(e){const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-62)/45,y=(e.clientY-r.top-62)/45;const n=Math.max(1,Math.hypot(x,y));sx=x/n;sy=y/n;knob.style.transform=`translate(${sx*38}px,${sy*38}px)`}
+stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);steer(e)};
+stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))steer(e)};
+stick.onlostpointercapture=()=>{sx=sy=0;knob.style.transform=""};
+let drag=null;
+view.onpointerdown=e=>{drag=e.pointerId;view.setPointerCapture(e.pointerId);view.px=e.clientX;view.py=e.clientY};
+view.onpointermove=e=>{if(e.pointerId!==drag)return;yaw-=(e.clientX-view.px)*.008;pitch=Math.max(.15,Math.min(1.2,pitch+(e.clientY-view.py)*.005));view.px=e.clientX;view.py=e.clientY};
+view.onlostpointercapture=()=>drag=null;
+const menu=document.getElementById("menu");let power=1,spd=7,rage=0,ab=["Shield Smash","Time Stop"];
+function area(x,z,r,dmg,ice){for(const f of foes){const p=f.m.position;if(Math.hypot(p.x-x,p.z-z)<r){f.hp-=dmg*power;f.ice=f.boss?ice*.3:ice;spark(p,8)}}shake=.6}
+function face(p){const white=mat(0xffffff,0x555555),dark=mat(0x140820);
+ for(const s of[-1,1]){mesh(ball(.11),white,s*.2,.08,.53,p);mesh(ball(.055),dark,s*.18,.06,.63,p);mesh(box(.3,.07,.07),dark,s*.2,.24,.61,p).rotation.z=s*.5}
+ mesh(new THREE.TorusGeometry(.17,.035,6,12,Math.PI),dark,0,-.28,.55,p)}
+function reset(){rush=rest=smash=wind=0;knives.forEach(k=>scene.remove(k.m));knives=[];heavy=0;setMap(false);document.getElementById("win").hidden=true;rage=0;menu.hidden=false;document.getElementById("resume").hidden=true;clock=stop=0;foes.forEach(f=>scene.remove(f.m));foes=[];hp=100;meter=0;wave=0;cool=punch=flurry=tick=0;over=false;hero.position.set(0,0,0)}
+function spark(p,n){for(let i=0;i<n;i++){const m=mesh(box(.12,.12,.12),teal,p.x,p.y,p.z);sparks.push({m,life:.4,v:new THREE.Vector3(Math.random()-.5,Math.random(),Math.random()-.5).multiplyScalar(10)})}}
+function hit(dmg,reach,gain){
+ const fx=Math.sin(hero.rotation.y),fz=Math.cos(hero.rotation.y);
+ for(const f of foes){const dx=f.m.position.x-hero.position.x,dz=f.m.position.z-hero.position.z,d=Math.hypot(dx,dz);
+  if(d<reach&&(dx*fx+dz*fz>0||d<1.2)){f.hp-=dmg*power*(rage>0?2:1);f.m.position.x+=fx*(f.boss?.05:.35);f.m.position.z+=fz*(f.boss?.05:.35);shake=.15;meter=Math.min(100,meter+gain);if(stop<=0)clock=Math.min(100,clock+gain/2);spark(f.m.position,5)}}
+}
+function press(k){
+ if(over){reset();return}
+ if(k==="t"&&clock>=100){clock=0;shake=.5;
+  if(ab[1]==="Time Stop")stop=5;
+  else if(ab[1]==="Warp")warp();
+  else if(ab[1]==="Rage"){rage=6;hp=Math.min(100,hp+35);spark(hero.position,30)}
+  else{const p=hero.position,a=hero.rotation.y;for(let i=0;i<6;i++){p.x+=Math.sin(a);p.z+=Math.cos(a);keep(p);area(p.x,p.z,2,9,1)}}}
+ if(k==="h"&&heavy<=0&&flurry<=0){heavy=1.5;side=-side;if(ab[0]==="Shield Smash"){wind=.55;cool=.95}else{cool=.4;punch=.35;hit(40,3.8,14);shake=.5}}
+ if(k==="q"&&rest<=0){rest=10;rush=1.5}
+ if(k==="j"&&hero.position.y<=0)vy=8;
+ if(k==="a"&&cool<=0&&flurry<=0){cool=.3;punch=.2;side=-side;hit(14,3.2,8)}
+ if(k==="b"&&meter>=100){meter=0;const p=hero.position;
+  if(ab[0]==="Shield Smash"){smash=.35;cool=.4;shake=.7;hit(52,4.2,0)}else if(ab[0]==="Knives")throwKnives();else if(ab[0]==="Ice Nova"){area(p.x,p.z,6.5,25,3);spark(p,40)}else{area(p.x,p.z,7.5,60,0);spark(p,40)}}
+}
+for(const b of document.querySelectorAll("button[data-k]")){const k=b.dataset.k;
+ b.onpointerdown=e=>{e.preventDefault();keys[k]=1;press(k)};
+ b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
+const MAP={ArrowUp:"u",ArrowDown:"d",ArrowLeft:"l",ArrowRight:"r",w:"u",s:"d",a:"l",d:"r"," ":"j",j:"a",k:"b",l:"t",h:"h",q:"q"};
+addEventListener("keydown",e=>{const k=MAP[e.key];if(k){e.preventDefault();keys[k]=1;if(!e.repeat)press(k)}});
+addEventListener("keyup",e=>keys[MAP[e.key]]=0);
+function spawnBoss(){const m=mesh(ball(1.6),mat(0x3b4a3f,0x101a12),0,1.7,-10),g=new THREE.Group();m.add(g);g.scale.setScalar(2.7);face(g);
+ for(let i=0;i<10;i++){const a=i/10*6.28;mesh(ball(.6),mat(0x6f8072,0x142018),Math.cos(a)*1.6,Math.sin(i*2)*.5-.6,Math.sin(a)*1.6-.4,m)}
+ for(const s of[-1,1])mesh(new THREE.ConeGeometry(.35,1.2,8),mat(0x1a1a1a),s*.9,1.7,0,m).rotation.z=-s*.5;
+ foes.push({m,hp:1200,wait:1,boss:true,timer:6})}
+function update(dt){
+ if(!foes.length){if(wave>=15){over=true;document.getElementById("win").hidden=false;document.getElementById("dive").textContent=sub?"Return to the castle":"Dive into the submarine";return}wave++;hp=Math.min(100,hp+20);
+  if(wave===15){hp=100;spawnBoss()}else for(let i=0;i<Math.min(2+wave,9);i++){const a=Math.random()*7,m=mesh(ball(.6),mat(0x7a55d6,0x1c0f40),Math.cos(a)*12,.7,Math.sin(a)*12);face(m);if(sub)m.position.x*=.45;foes.push({m,hp:30+wave*4,wait:1})}}
+ let ix=sx+(keys.r?1:0)-(keys.l?1:0),iy=sy+(keys.d?1:0)-(keys.u?1:0);
+ const len=Math.hypot(ix,iy),p=hero.position;if(len>1){ix/=len;iy/=len}
+ if(len>.15){const x=Math.cos(yaw)*ix+Math.sin(yaw)*iy,z=-Math.sin(yaw)*ix+Math.cos(yaw)*iy;p.x+=x*spd*dt;p.z+=z*spd*dt;const turn=Math.atan2(x,z)-hero.rotation.y;hero.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*18);step+=dt*12;
+  keep(p)}
+ else step=0;
+ vy-=22*dt;p.y=Math.max(0,p.y+vy*dt);if(!p.y)vy=0;
+ const ease=Math.min(1,dt*18);
+ legs.forEach((l,i)=>l.rotation.x+=((p.y>0?(i?-.6:.6):Math.sin(step)*(i?-.8:.8))-l.rotation.x)*ease);
+ arms.forEach((a,i)=>a.rotation.x+=((p.y>0?-2.6:punch>0&&(i?1:-1)===side?-1.5:-legs[i].rotation.x)-a.rotation.x)*ease);
+ tails.forEach((o,i)=>o.rotation.x=p.y>0?.8:Math.abs(Math.sin(step+i))*.5);
+ heavy-=dt;document.querySelector("[data-k=h]").style.opacity=heavy>0?.4:1;
+ rush-=dt;rest-=dt;smash-=dt;
+ if(wind>0){wind-=dt;if(wind<=0){punch=.35;hit(40,3.8,14);shake=.7}}const q=document.querySelector("[data-k=q]");q.textContent=rest>0?Math.ceil(rest)+"s":"Barrage";q.style.opacity=rest>0?.4:1;
+ if(rush>0&&flurry<=0&&tick<=0){tick=.1;side=-side;punch=.1;hit(5,3.6,1)}
+ flyKnives(dt);
+ cool-=dt;punch-=dt;flurry-=dt;tick-=dt;
+ if(flurry>0&&tick<=0){tick=.09;side=-side;punch=.09;hit(7,4,0)}
+ rage-=dt;
+ if(stop>0)stop-=dt;else clock=Math.min(100,clock+4*dt);
+ R.domElement.style.filter=stop>0?"grayscale(.85) contrast(1.2)":"";
+ for(const f of foes){if(stop>0)break;f.m.material.color.set(f.ice>0?0x9fe8ff:f.boss?0x3b4a3f:0x7a55d6);if(f.ice>0){f.ice-=dt;continue}const p=f.m.position,dx=hero.position.x-p.x,dz=hero.position.z-p.z,d=Math.hypot(dx,dz);
+  f.wait-=dt;
+  f.m.rotation.y=Math.atan2(dx,dz);if(!f.boss)p.y=.7+Math.sin(performance.now()/160+p.x)*.08;
+  if(d>(f.boss?2.2:1.1)){const s=(f.boss?1.8:2+wave*.12)*dt/d;p.x+=dx*s;p.z+=dz*s}
+  else if(f.wait<=0&&hero.position.y<1){f.wait=1.2;hp-=f.boss?18:4;shake=.3}
+  if(f.boss){f.timer-=dt;f.m.material.emissive.set(f.timer<1.2?0xaa1020:0x101a12);if(f.timer<=0){f.timer=6;spark(p,60);shake=.8;if(d<6&&hero.position.y<1)hp-=22}}}
+ foes=foes.filter(f=>{if(f.hp>0)return true;spark(f.m.position,16);scene.remove(f.m);return false});
+ if(hp<=0)over=true;
+}
+let last=0;
+function loop(now){
+ const dt=Math.min(.033,(now-last)/1000||0),t=now/1000;last=now;
+ if(!over&&menu.hidden)update(dt);
+ const w=view.clientWidth,h=view.clientHeight;
+ R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const a=hero.rotation.y;
+ warden.position.set(hero.position.x-Math.sin(a)*1.1,hero.position.y+Math.sin(t*3)*.12,hero.position.z-Math.cos(a)*1.1);warden.rotation.y=a;
+ gear.rotation.z=stop>0?0:t*2;
+ fists.forEach((f,i)=>{const s=i?1:-1;f.position.z+=(.3+(punch>0&&(models["Cogsworn Vale"].visible?s===1:s===side)?2.2:0)+(s<0&&smash>0?2.2:0)-f.position.z)*Math.min(1,dt*30)});
+ shield.position.z+=((smash>0?2.2:0)-shield.position.z)*Math.min(1,dt*30);
+ sword.position.copy(fists[1].position);fists[1].position.y+=((wind>0?2.8:1.8)-fists[1].position.y)*Math.min(1,dt*12);
+ sword.rotation.x+=((wind>0?-1.5:punch>0?2.1:0)-sword.rotation.x)*Math.min(1,dt*(wind>0?10:30));sword.rotation.z+=((punch>0?side*.7:-.15)-sword.rotation.z)*Math.min(1,dt*30);
+ for(const s of sparks){s.life-=dt;s.v.y-=20*dt;s.m.position.addScaledVector(s.v,dt)}
+ sparks=sparks.filter(s=>s.life>0||(scene.remove(s.m),false));
+ shake*=.85;
+ const flat=Math.cos(pitch)*12;
+ focus.lerp(hero.position,Math.min(1,dt*10));
+ cam.position.set(focus.x+Math.sin(yaw)*flat+(Math.random()-.5)*shake,1+Math.sin(pitch)*12,focus.z+Math.cos(yaw)*flat+(Math.random()-.5)*shake);
+ cam.lookAt(focus.x,1.5,focus.z);
+ foes.forEach(showHealth);
+ R.render(scene,cam);
+ hud.textContent=over?(hp>0?"You beat all 15 waves! Tap Punch for the menu.":"Fallen at wave "+wave+". Tap attack for the menu."):"Wave "+wave+"/15 · "+(foes[0]&&foes[0].boss?"Haze of Misery "+Math.ceil(foes[0].hp/12)+"% · ":"")+"";
+ fill("hpBar",hp,"Health "+Math.max(0,Math.round(hp)));
+ fill("b1",meter,ab[0]+(meter>=100?" ready!":" "+Math.round(meter)+"%"));
+ fill("b2",clock,stop>0?"Time stopped "+Math.ceil(stop):rage>0?"Raging "+Math.ceil(rage):ab[1]+(clock>=100?" ready!":" "+Math.floor(clock)+"%"));
+ requestAnimationFrame(loop);
+}
+function showHealth(f){
+ if(!f.bar){f.max=f.hp;f.bar=[0x241436,0xb44cff].map((c,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({color:c,depthTest:false,fog:false}));s.position.y=f.boss?2.9:1.05;s.renderOrder=i+1;f.m.add(s);return s})}
+ const w=f.boss?3:1.2,r=Math.max(.001,f.hp/f.max);
+ f.bar[0].scale.set(w,.16,1);f.bar[1].scale.set(w*r,.16,1);f.bar[1].center.x=.5/r}
+function throwKnives(){const p=hero.position,blade=mat(0xfff27a,0x806000);
+ for(let i=-3;i<=3;i++){const a=hero.rotation.y+i*.16,m=mesh(box(.1,.06,.6),blade,p.x,p.y+.9,p.z);m.rotation.y=a;knives.push({m,x:Math.sin(a)*18,z:Math.cos(a)*18,life:.9})}}
+function flyKnives(dt){knives=knives.filter(k=>{const p=k.m.position;p.x+=k.x*dt;p.z+=k.z*dt;k.life-=dt;
+ const f=foes.find(f=>f.hp>0&&Math.hypot(f.m.position.x-p.x,f.m.position.z-p.z)<(f.boss?1.8:.8));
+ if(f){f.hp-=22*power;spark(p,5)}
+ if(f||k.life<=0){scene.remove(k.m);return false}return true})}
+function warp(){const p=hero.position,d=f=>Math.hypot(f.m.position.x-p.x,f.m.position.z-p.z),f=[...foes].sort((a,b)=>d(a)-d(b))[0];
+ spark(p.clone().setY(1),20);
+ if(f){const q=f.m.position,a=Math.atan2(q.x-p.x,q.z-p.z),gap=f.boss?2.4:1.3;p.x=q.x+Math.sin(a)*gap;p.z=q.z+Math.cos(a)*gap;keep(p);hero.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);area(q.x,q.z,2.5,35,0)}
+ else{p.x+=Math.sin(hero.rotation.y)*6;p.z+=Math.cos(hero.rotation.y)*6;keep(p)}
+ spark(p.clone().setY(1),20)}
+function fill(id,v,label){const e=document.getElementById(id);e.firstChild.style.width=Math.max(0,Math.min(100,v))+"%";e.lastChild.textContent=label}
+for(const[name,info,body,glow,top,pw,sp,A,B]of[
+ ["Cogsworn Vale","Balanced",0xc99a3b,0x3fffd8,0x3d7be0,1,7,"Shield Smash","Time Stop"],
+ ["Rime Sable","Fast, lighter hits",0xb8c4d6,0x7ab8ff,0x8a4fd0,.8,9,"Ice Nova","Blink"],
+ ["Ashen Korr","Slow, heavy hits",0x55464a,0xff7a2a,0xc0392b,1.4,5.5,"Quake","Rage"],
+ ["Marigold Finch","Quick and sharp",0xf2c418,0xfff27a,0,.9,8,"Knives","Warp"]]){
+ const b=document.createElement("button");b.textContent=name+": "+info+". "+A+" and "+B;
+ b.onclick=()=>{reset();setModel(name);ab=[A,B];document.querySelector("[data-k=b]").textContent=A;document.querySelector("[data-k=t]").textContent=B;brass.color.set(body);brass.emissive.set(0);teal.color.set(glow);teal.emissive.set(glow);power=pw;spd=sp;menu.hidden=true};
+ menu.append(b)}
+document.getElementById("open").onclick=()=>{menu.hidden=false;document.getElementById("resume").hidden=over};
+document.getElementById("resume").onclick=()=>menu.hidden=true;
+document.getElementById("dive").onclick=()=>{const next=!sub;reset();setMap(next);menu.hidden=true};
+document.getElementById("home").onclick=()=>reset();
+reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
