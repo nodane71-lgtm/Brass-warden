@@ -126,11 +126,53 @@ for(const s of[-1,1]){part(n,ball(.6),brass,s*1.2,2.7,0);part(n,cone(.18,.9),tea
 n="Marigold Finch";part(n,ball(.6),brass,0,2,0).scale.y=1.3;part(n,ball(.42),brass,0,3.05,0);part(n,cone(.16,.6),teal,0,3,.6).rotation.x=Math.PI/2;
 for(const s of[-1,1]){part(n,ball(.08),teal,s*.18,3.15,.38);part(n,box(1.5,.12,.6),brass,s*1.25,2.5,-.4,s*.45);part(n,box(1.1,.1,.4),teal,s*1.3,2.15,-.45,s*.25)}
 for(let i=-1;i<2;i++)part(n,box(.18,1.2,.08),teal,i*.25,1,-.3,i*.35);
+{const g=models["Rime Sable"],ice=mat(0xd8f6ff,0x2a7fa8);
+for(const[r,y]of[[.33,3.65],[.68,1.35]])mesh(new THREE.TorusGeometry(r,.08,10,40),silver,0,y,0,g).rotation.x=Math.PI/2;
+for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);
+ mesh(cone(.09,i%2?.35:.6,6),ice,s*.33,i%2?3.83:3.95,c*.33,g);
+ mesh(cone(.12,.65,6),ice,s*.75,1.02,c*.75,g).rotation.x=Math.PI}}
+const hammer=new THREE.Group();models["Ashen Korr"].add(hammer);
+{const g=models["Ashen Korr"],stone=mat(0x77706e),ember=mat(0xffa04a,0xc0400a);
+ mesh(new THREE.CylinderGeometry(.1,.1,2.4,12),brass,0,.6,0,hammer);mesh(box(1.4,.8,.8),stone,0,1.9,0,hammer);for(const x of[-.45,.45])mesh(box(.16,.88,.88),ember,x,1.9,0,hammer);
+ for(const[r,y]of[[.46,3.6],[1.02,1.35]])mesh(new THREE.TorusGeometry(r,.1,10,40),stone,0,y,0,g).rotation.x=Math.PI/2;
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);mesh(cone(.09,.45,6),ember,s*.46,3.85,c*.46,g);mesh(cone(.13,.5,6),ember,s*1.08,1.1,c*1.08,g).rotation.x=Math.PI}}
+const trident=new THREE.Group();models["Rime Sable"].add(trident);
+for(const[g,x,y]of[[new THREE.CylinderGeometry(.07,.07,2.8,12),0,.4],[box(.75,.13,.13),0,1.8],[cone(.11,.9),0,2.3],[cone(.09,.7),-.32,2.15],[cone(.09,.7),.32,2.15]])mesh(g,teal,x,y,0,trident);
 function setModel(name){for(const[k,g]of Object.entries(models))g.visible=k===name;
- const geo=name==="Rime Sable"?gem(.42):name==="Ashen Korr"?ball(.55):name==="Marigold Finch"?ball(.3):box(.55,.55,.7);fists.forEach(f=>f.geometry=geo);document.querySelector("[data-k=a]").textContent=name==="Cogsworn Vale"?"Slash":"Punch"}
+ const geo=name==="Rime Sable"?gem(.42):name==="Ashen Korr"?box(.48,.44,.46):name==="Marigold Finch"?ball(.3):box(.55,.55,.7);fists.forEach(f=>{f.geometry=geo;f.visible=name!=="Marigold Finch"});knuckles.forEach(o=>o.visible=name==="Ashen Korr");document.querySelector("[data-k=a]").textContent=name==="Cogsworn Vale"?"Slash":name==="Rime Sable"?"Stab":name==="Ashen Korr"?"Smash":"Punch"}
+{const g=models["Ashen Korr"],k="Ashen Korr";
+ g.children.slice(0,10).forEach(o=>g.remove(o));
+ g.children.filter(o=>o!==hammer&&o.position.y<1.5).forEach(o=>g.remove(o));
+ part(k,box(1.4,1.4,.7),brass,0,2.15,0);part(k,box(.85,.85,.85),brass,0,3.28,0);
+ for(const s of[-1,1]){part(k,box(.55,1.3,.6),brass,s*1.02,2.18,0);part(k,box(.62,1.3,.65),brass,s*.36,.75,0);part(k,box(.16,.16,.08),teal,s*.2,3.36,.45)}
+ part(k,box(.4,.08,.08),teal,0,3.08,.45);part(k,box(1.5,.22,.8),teal,0,1.5,0);
+ for(const x of[-.5,-.17,.17,.5])part(k,box(.16,.45,.1),teal,x,1.18,.42)}
+models["Ashen Korr"].children.filter(o=>o!==hammer&&o.position.y>3.5).forEach(o=>o.position.y+=.18);
+hammer.remove(...hammer.children);
+{const iron=mat(0x3c3f4a),glow=mat(0xffc04a,0xd05000),cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,24),put=(g,m,x,y)=>mesh(g,m,x,y,0,hammer);
+ put(cyl(.11,2.4),mat(0x5a3522),0,.6);for(const y of[-.5,-.2,.1])put(cyl(.15,.12),iron,0,y);put(new THREE.ConeGeometry(.28,.75,16),iron,0,-.98).rotation.x=Math.PI;put(ball(.18),glow,0,-.6);
+ put(cyl(.48,1.2),iron,0,1.95).rotation.z=Math.PI/2;for(const x of[-.68,.68])put(cyl(.56,.22),glow,x,1.95).rotation.z=Math.PI/2;
+ put(new THREE.OctahedronGeometry(.3),glow,0,2.65)}
+const knuckles=fists.map(f=>{const g=new THREE.Group();g.scale.setScalar(.68);f.add(g);for(const x of[-.22,0,.22])mesh(box(.18,.2,.14),teal,x,.12,.36,g);mesh(box(.82,.74,.24),teal,0,0,-.34,g);return g});
+const korrArms=models["Ashen Korr"].children.filter(o=>Math.abs(o.position.x)>1&&Math.abs(o.position.y-2.18)<.01);korrArms.forEach(o=>o.userData.side=o.position.x);
+for(const s of[-1,1])for(let i=0;i<3;i++){const o=mesh(new THREE.ConeGeometry(.2,.8-i*.15,12),mat(0xffd24a,0xd08a00),s*(.7+i*.45),3-i*.2,-.4,models["Marigold Finch"]);o.rotation.z=-s*.4}
+const wings=[],halo=[];
+{const g=models["Marigold Finch"];g.remove(...g.children);const gold=mat(0xd9a622),dark=mat(0x2a1a08),
+ put=(geo,m,x,y,z,sx=1,sy=1,sz=1,p=g)=>{const o=mesh(geo,m,x,y,z,p);o.scale.set(sx,sy,sz);return o};
+ put(ball(.6),brass,0,2,0,1,1.4,.9);put(ball(.45),gold,0,1.95,.28,1,1.5,.8);put(ball(.42),brass,0,3.05,.12);
+ put(cone(.17,.55),dark,0,2.97,.68).rotation.x=Math.PI/2;
+ for(const s of[-1,1]){put(ball(.08),dark,s*.2,3.18,.46);put(new THREE.CylinderGeometry(.05,.05,.5,8),dark,s*.24,1,0);
+  const w=new THREE.Group();w.position.set(s*.45,2.45,0);g.add(w);wings.push(w);
+  for(let i=0;i<5;i++)put(ball(.5),gold,s*(.4+i*.33),-i*.03,-i*.14,1,.12,.95-i*.12,w).rotation.y=s*i*.14}
+ for(let i=-2;i<=2;i++)put(ball(.5),gold,i*.17,1.15-Math.abs(i)*.03,-.8,.3,.1,1.4).rotation.y=-i*.22}
+{const g=models["Marigold Finch"],fire=mat(0xffe234,0xe0a800);
+ mesh(new THREE.TorusGeometry(1.55,.09,12,64),fire,0,2.3,-.95,g);
+ for(let i=0;i<18;i++){const a=i*Math.PI/9;const o=mesh(new THREE.ConeGeometry(.17,.65,10),fire,Math.sin(a)*1.83,2.3+Math.cos(a)*1.83,-.95,g);o.rotation.z=-a;halo.push(o)}
+ mesh(new THREE.TorusGeometry(.3,.06,10,32),fire,0,3.46,.12,g).rotation.x=Math.PI/2;
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7;halo.push(mesh(new THREE.ConeGeometry(.1,i%2?.4:.55,10),fire,Math.sin(a)*.3,3.7,.12+Math.cos(a)*.3,g))}}
 setModel("Cogsworn Vale");
 let foes=[],sparks=[],keys={},hp,meter,wave,cool,punch,flurry,tick,side=1,shake=0,over;
-const focus=new THREE.Vector3();let wind=0,smash=0,rush=0,rest=0,knives=[],yaw=0,heavy=0,clock=0,stop=0,pitch=.55,vy=0,sx=0,sy=0,step=0;
+const warpSpot=new THREE.Vector3(),glide=new THREE.Vector3(),focus=new THREE.Vector3();let patches=[],warpT=0,warpFace=0,flare=0,swing=0,quake=0,toss=0,sweep=0,wind=0,smash=0,rush=0,rest=0,knives=[],yaw=0,heavy=0,clock=0,stop=0,pitch=.55,vy=0,sx=0,sy=0,step=0;
 const stick=document.getElementById("stick"),knob=document.getElementById("knob");
 function steer(e){const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-62)/45,y=(e.clientY-r.top-62)/45;const n=Math.max(1,Math.hypot(x,y));sx=x/n;sy=y/n;knob.style.transform=`translate(${sx*38}px,${sy*38}px)`}
 stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);steer(e)};
@@ -145,7 +187,7 @@ function area(x,z,r,dmg,ice){for(const f of foes){const p=f.m.position;if(Math.h
 function face(p){const white=mat(0xffffff,0x555555),dark=mat(0x140820);
  for(const s of[-1,1]){mesh(ball(.11),white,s*.2,.08,.53,p);mesh(ball(.055),dark,s*.18,.06,.63,p);mesh(box(.3,.07,.07),dark,s*.2,.24,.61,p).rotation.z=s*.5}
  mesh(new THREE.TorusGeometry(.17,.035,6,12,Math.PI),dark,0,-.28,.55,p)}
-function reset(){rush=rest=smash=wind=0;knives.forEach(k=>scene.remove(k.m));knives=[];heavy=0;setMap(false);document.getElementById("win").hidden=true;rage=0;menu.hidden=false;document.getElementById("resume").hidden=true;clock=stop=0;foes.forEach(f=>scene.remove(f.m));foes=[];hp=100;meter=0;wave=0;cool=punch=flurry=tick=0;over=false;hero.position.set(0,0,0)}
+function reset(){rush=rest=smash=wind=sweep=toss=quake=swing=flare=warpT=0;patches.forEach(o=>scene.remove(o.g));patches=[];knives.forEach(k=>scene.remove(k.m));knives=[];heavy=0;setMap(false);document.getElementById("win").hidden=true;rage=0;menu.hidden=false;document.getElementById("resume").hidden=true;clock=stop=0;foes.forEach(f=>scene.remove(f.m));foes=[];hp=100;meter=0;wave=0;cool=punch=flurry=tick=0;over=false;hero.position.set(0,0,0)}
 function spark(p,n){for(let i=0;i<n;i++){const m=mesh(box(.12,.12,.12),teal,p.x,p.y,p.z);sparks.push({m,life:.4,v:new THREE.Vector3(Math.random()-.5,Math.random(),Math.random()-.5).multiplyScalar(10)})}}
 function hit(dmg,reach,gain){
  const fx=Math.sin(hero.rotation.y),fz=Math.cos(hero.rotation.y);
@@ -158,13 +200,13 @@ function press(k){
   if(ab[1]==="Time Stop")stop=5;
   else if(ab[1]==="Warp")warp();
   else if(ab[1]==="Rage"){rage=6;hp=Math.min(100,hp+35);spark(hero.position,30)}
-  else{const p=hero.position,a=hero.rotation.y;for(let i=0;i<6;i++){p.x+=Math.sin(a);p.z+=Math.cos(a);keep(p);area(p.x,p.z,2,9,1)}}}
- if(k==="h"&&heavy<=0&&flurry<=0){heavy=1.5;side=-side;if(ab[0]==="Shield Smash"){wind=.55;cool=.95}else{cool=.4;punch=.35;hit(40,3.8,14);shake=.5}}
+  else glacier();}
+ if(k==="h"&&heavy<=0&&flurry<=0){heavy=1.5;side=-side;if(ab[0]==="Shield Smash"||ab[0]==="Ice Nova"||ab[0]==="Quake"||ab[0]==="Gold Flare"){wind=.55;cool=.95}else{cool=.4;punch=.35;hit(40,3.8,14);shake=.5}}
  if(k==="q"&&rest<=0){rest=10;rush=1.5}
  if(k==="j"&&hero.position.y<=0)vy=8;
- if(k==="a"&&cool<=0&&flurry<=0){cool=.3;punch=.2;side=-side;hit(14,3.2,8)}
+ if(k==="a"&&cool<=0&&flurry<=0){cool=.3;punch=.2;swing=.45;side=-side;hit(14,3.2,8)}
  if(k==="b"&&meter>=100){meter=0;const p=hero.position;
-  if(ab[0]==="Shield Smash"){smash=.35;cool=.4;shake=.7;hit(52,4.2,0)}else if(ab[0]==="Knives")throwKnives();else if(ab[0]==="Ice Nova"){area(p.x,p.z,6.5,25,3);spark(p,40)}else{area(p.x,p.z,7.5,60,0);spark(p,40)}}
+  if(ab[0]==="Shield Smash"){smash=.35;cool=.4;shake=.7;hit(52,4.2,0)}else if(ab[0]==="Gold Flare")flare=3;else if(ab[0]==="Ice Nova"){toss=.8;cool=.8;area(p.x,p.z,6.5,25,3);spark(p,40)}else{quake=.6;cool=.8;}}
 }
 for(const b of document.querySelectorAll("button[data-k]")){const k=b.dataset.k;
  b.onpointerdown=e=>{e.preventDefault();keys[k]=1;press(k)};
@@ -175,9 +217,13 @@ addEventListener("keyup",e=>keys[MAP[e.key]]=0);
 function spawnBoss(){const m=mesh(ball(1.6),mat(0x3b4a3f,0x101a12),0,1.7,-10),g=new THREE.Group();m.add(g);g.scale.setScalar(2.7);face(g);
  for(let i=0;i<10;i++){const a=i/10*6.28;mesh(ball(.6),mat(0x6f8072,0x142018),Math.cos(a)*1.6,Math.sin(i*2)*.5-.6,Math.sin(a)*1.6-.4,m)}
  for(const s of[-1,1])mesh(new THREE.ConeGeometry(.35,1.2,8),mat(0x1a1a1a),s*.9,1.7,0,m).rotation.z=-s*.5;
- foes.push({m,hp:1200,wait:1,boss:true,timer:6})}
+ foes.push({m,hp:1200,wait:1,boss:true,timer:6});
+ if(sub){m.children.slice(1).forEach(o=>m.remove(o));const gold=mat(0xf0c040,0x4a3000),foam=mat(0xe8fbff,0x1a4a60),put=(geo,c,x,y,z)=>mesh(geo,c,x,y,z,m);
+  put(new THREE.CylinderGeometry(.9,.9,.35,24),gold,0,1.55,0);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;put(cone(.17,.6),gold,Math.sin(a)*.8,2,Math.cos(a)*.8)}
+  for(let i=-3;i<=3;i++)put(cone(.22,1.3-Math.abs(i)*.2),foam,i*.3,-1.2,1.3-Math.abs(i)*.08).rotation.x=Math.PI;
+  put(new THREE.CylinderGeometry(.09,.09,4,12),gold,2.1,.2,.3);put(box(1.1,.16,.16),gold,2.1,2.2,.3);for(const x of[-.48,0,.48])put(cone(.13,.8),gold,2.1+x,2.65,.3)}}
 function update(dt){
- if(!foes.length){if(wave>=15){over=true;document.getElementById("win").hidden=false;document.getElementById("dive").textContent=sub?"Return to the castle":"Dive into the submarine";return}wave++;hp=Math.min(100,hp+20);
+ if(!foes.length){if(wave>=15){over=true;document.getElementById("win").hidden=false;document.querySelector("#win h1").textContent=(sub?"King Neptune":"Haze of Misery")+" defeated";document.getElementById("dive").textContent=sub?"Return to the castle":"Dive into the submarine";return}wave++;hp=Math.min(100,hp+20);
   if(wave===15){hp=100;spawnBoss()}else for(let i=0;i<Math.min(2+wave,9);i++){const a=Math.random()*7,m=mesh(ball(.6),mat(0x7a55d6,0x1c0f40),Math.cos(a)*12,.7,Math.sin(a)*12);face(m);if(sub)m.position.x*=.45;foes.push({m,hp:30+wave*4,wait:1})}}
  let ix=sx+(keys.r?1:0)-(keys.l?1:0),iy=sy+(keys.d?1:0)-(keys.u?1:0);
  const len=Math.hypot(ix,iy),p=hero.position;if(len>1){ix/=len;iy/=len}
@@ -190,21 +236,22 @@ function update(dt){
  arms.forEach((a,i)=>a.rotation.x+=((p.y>0?-2.6:punch>0&&(i?1:-1)===side?-1.5:-legs[i].rotation.x)-a.rotation.x)*ease);
  tails.forEach((o,i)=>o.rotation.x=p.y>0?.8:Math.abs(Math.sin(step+i))*.5);
  heavy-=dt;document.querySelector("[data-k=h]").style.opacity=heavy>0?.4:1;
- rush-=dt;rest-=dt;smash-=dt;
+ hp=Math.min(100,hp+5*dt);rush-=dt;rest-=dt;smash-=dt;sweep-=dt;toss-=dt;swing-=dt;
+ if(quake>0){quake-=dt;if(quake<=0){const p=hero.position;area(p.x,p.z,7.5,60,0);spark(p,60);shake=1.4}}
  if(wind>0){wind-=dt;if(wind<=0){punch=.35;hit(40,3.8,14);shake=.7}}const q=document.querySelector("[data-k=q]");q.textContent=rest>0?Math.ceil(rest)+"s":"Barrage";q.style.opacity=rest>0?.4:1;
- if(rush>0&&flurry<=0&&tick<=0){tick=.1;side=-side;punch=.1;hit(5,3.6,1)}
- flyKnives(dt);
+ if(rush>0&&flurry<=0&&tick<=0){tick=.1;side=-side;punch=.1;if(ab[0]==="Quake")for(const f of foes){const p=f.m.position;if(Math.hypot(p.x-hero.position.x,p.z-hero.position.z)<4.5){f.hp-=5*power*(rage>0?2:1);meter=Math.min(100,meter+1);if(stop<=0)clock=Math.min(100,clock+.5);shake=.15;spark(p,4)}}else hit(5,3.6,1)}
+ flames(dt);
  cool-=dt;punch-=dt;flurry-=dt;tick-=dt;
  if(flurry>0&&tick<=0){tick=.09;side=-side;punch=.09;hit(7,4,0)}
  rage-=dt;
  if(stop>0)stop-=dt;else clock=Math.min(100,clock+4*dt);
  R.domElement.style.filter=stop>0?"grayscale(.85) contrast(1.2)":"";
- for(const f of foes){if(stop>0)break;f.m.material.color.set(f.ice>0?0x9fe8ff:f.boss?0x3b4a3f:0x7a55d6);if(f.ice>0){f.ice-=dt;continue}const p=f.m.position,dx=hero.position.x-p.x,dz=hero.position.z-p.z,d=Math.hypot(dx,dz);
+ for(const f of foes){if(stop>0)break;f.m.material.color.set(f.ice>0?0x9fe8ff:f.boss?(sub?0x1f8f8a:0x3b4a3f):(sub?0x2a7fff:0x7a55d6));if(f.ice>0){f.ice-=dt;continue}const p=f.m.position,dx=hero.position.x-p.x,dz=hero.position.z-p.z,d=Math.hypot(dx,dz);
   f.wait-=dt;
   f.m.rotation.y=Math.atan2(dx,dz);if(!f.boss)p.y=.7+Math.sin(performance.now()/160+p.x)*.08;
   if(d>(f.boss?2.2:1.1)){const s=(f.boss?1.8:2+wave*.12)*dt/d;p.x+=dx*s;p.z+=dz*s}
-  else if(f.wait<=0&&hero.position.y<1){f.wait=1.2;hp-=f.boss?18:4;shake=.3}
-  if(f.boss){f.timer-=dt;f.m.material.emissive.set(f.timer<1.2?0xaa1020:0x101a12);if(f.timer<=0){f.timer=6;spark(p,60);shake=.8;if(d<6&&hero.position.y<1)hp-=22}}}
+  else if(f.wait<=0&&hero.position.y<1){f.wait=1.2;hp-=f.boss?10:4;shake=.3}
+  if(f.boss){f.timer-=dt;f.m.material.emissive.set(f.timer<1.2?0xaa1020:0x101a12);if(f.timer<=0){f.timer=6;spark(p,60);shake=.8;if(d<6&&hero.position.y<1)hp-=12}}}
  foes=foes.filter(f=>{if(f.hp>0)return true;spark(f.m.position,16);scene.remove(f.m);return false});
  if(hp<=0)over=true;
 }
@@ -215,10 +262,28 @@ function loop(now){
  const w=view.clientWidth,h=view.clientHeight;
  R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
  const a=hero.rotation.y;
- warden.position.set(hero.position.x-Math.sin(a)*1.1,hero.position.y+Math.sin(t*3)*.12,hero.position.z-Math.cos(a)*1.1);warden.rotation.y=a;
+ warden.position.set(hero.position.x-Math.sin(a)*1.1,hero.position.y+Math.sin(t*3)*.12,hero.position.z-Math.cos(a)*1.1);warden.rotation.y=a;warden.position.x+=Math.cos(a)*.75;warden.position.z-=Math.sin(a)*.75;
  gear.rotation.z=stop>0?0:t*2;
- fists.forEach((f,i)=>{const s=i?1:-1;f.position.z+=(.3+(punch>0&&(models["Cogsworn Vale"].visible?s===1:s===side)?2.2:0)+(s<0&&smash>0?2.2:0)-f.position.z)*Math.min(1,dt*30)});
+ fists.forEach((f,i)=>{const s=i?1:-1;f.position.z+=(.3+(punch>0&&((models["Cogsworn Vale"].visible||models["Rime Sable"].visible||models["Ashen Korr"].visible)?s===1:s===side)?2.2:0)+(s<0&&smash>0?2.2:0)-f.position.z)*Math.min(1,dt*30)});
  shield.position.z+=((smash>0?2.2:0)-shield.position.z)*Math.min(1,dt*30);
+ trident.position.copy(fists[1].position);const T=trident.rotation;
+ if(toss>0){T.set(1.57,(.8-toss)*25,0);trident.position.z+=Math.sin(Math.PI*(1-toss/.8))*7}
+ else if(sweep>0){T.set(1.57,0,sweep/.4*3.2-1.6);trident.position.z=1.6}
+ else if(wind>0)T.set(0,0,wind*23);
+ else{T.x+=((punch>0?(heavy>.55?2.2:1.57):.1)-T.x)*Math.min(1,dt*30);T.z*=.6}
+ hammer.scale.setScalar(rage>0?1.35:1);
+ if(models["Ashen Korr"].visible){
+  const up=wind>0||quake>.15||swing>.28,down=!up&&(swing>0||quake>0||punch>0),[a,y,z]=up?[-.8,3.9,.45]:down?[2.35,1.65,1.15]:[.55,1.8,.95],e=Math.min(1,dt*(down?28:14));
+  hammer.rotation.x+=(a-hammer.rotation.x)*e;hammer.position.x=0;hammer.position.y+=(y-hammer.position.y)*e;hammer.position.z+=(z-hammer.position.z)*e;
+  if(rush>0){hammer.rotation.set(1.57,0,0);hammer.position.set(0,1.9,.9);warden.rotation.y+=t*16}else hammer.rotation.z=0;
+  if(wind>0){const k=1-wind/.55;warden.rotation.y+=k*Math.PI*2;warden.position.y+=Math.sin(k*Math.PI)*1.2}
+  if(quake>0)warden.position.y+=Math.sin(Math.PI*(1-quake/.6))*2.6;
+  if(rage>0)warden.position.x+=(Math.random()-.5)*.1;
+  warden.scale.setScalar(rage>0?1.12:1);
+  const big=hammer.scale.y,dir=new THREE.Vector3(0,1,0).applyEuler(hammer.rotation);
+  fists.forEach((f,i)=>f.position.copy(hammer.position).addScaledVector(dir,(i?.4:-.15)*big));
+  korrArms.forEach(o=>{const s=Math.sign(o.userData.side),from=new THREE.Vector3(s*.9,2.7,0),v=fists[s>0?1:0].position.clone().sub(from),len=v.length();o.position.copy(from).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),v.normalize());o.scale.y=len/1.3});
+ }else{warden.scale.setScalar(1);fists[0].position.x=-1.2;fists[1].position.x=1.2;fists[0].position.y=1.8}
  sword.position.copy(fists[1].position);fists[1].position.y+=((wind>0?2.8:1.8)-fists[1].position.y)*Math.min(1,dt*12);
  sword.rotation.x+=((wind>0?-1.5:punch>0?2.1:0)-sword.rotation.x)*Math.min(1,dt*(wind>0?10:30));sword.rotation.z+=((punch>0?side*.7:-.15)-sword.rotation.z)*Math.min(1,dt*30);
  for(const s of sparks){s.life-=dt;s.v.y-=20*dt;s.m.position.addScaledVector(s.v,dt)}
@@ -228,9 +293,20 @@ function loop(now){
  focus.lerp(hero.position,Math.min(1,dt*10));
  cam.position.set(focus.x+Math.sin(yaw)*flat+(Math.random()-.5)*shake,1+Math.sin(pitch)*12,focus.z+Math.cos(yaw)*flat+(Math.random()-.5)*shake);
  cam.lookAt(focus.x,1.5,focus.z);
+ {const slam=punch>0&&heavy>.55;
+ wings.forEach((w,i)=>{const s=i?1:-1,jab=punch>0&&s===side,e=1-Math.exp(-dt*16);
+  const y=slam?-s*1.45:jab?-s*1.55:0,z=wind>0?s*1.35:slam||jab?0:s*(.15+Math.sin(t*(flare>0?16:5))*.3);
+  w.rotation.y+=(y-w.rotation.y)*e;w.rotation.z+=(z-w.rotation.z)*e;w.scale.setScalar(jab||slam?1.2:1)});
+ if(models["Marigold Finch"].visible){const a=hero.rotation.y,go=slam?1.8:punch>0?.5:0;warden.position.x+=Math.sin(a)*go;warden.position.z+=Math.cos(a)*go;if(wind>0)warden.position.y+=Math.sin((1-wind/.55)*Math.PI/2)*1.3}}
+ glide.lerp(warden.position,1-Math.exp(-dt*16));warden.position.copy(glide);
+ if(models["Marigold Finch"].visible){
+  if(flare>0){warden.position.y+=.4;warden.position.x+=(Math.random()-.5)*.08;wings.forEach((w,i)=>{w.rotation.y=0;w.rotation.z=(i?1:-1)*(.95+Math.sin(t*30)*.1)})}
+  if(warpT>0){warpT-=dt;warden.position.copy(warpSpot);warden.rotation.y=warpFace;warden.scale.setScalar(Math.max(.05,Math.min(1,(.8-warpT)/.15,warpT/.15)));
+   wings.forEach((w,i)=>{const s=i?1:-1;w.rotation.y=warpT<.5?-s*1.55:0;w.rotation.z=warpT<.5?0:s*1.35})}}
+ halo.forEach((o,i)=>o.scale.y=1+Math.sin(t*14+i*2.1)*.25);
  foes.forEach(showHealth);
  R.render(scene,cam);
- hud.textContent=over?(hp>0?"You beat all 15 waves! Tap Punch for the menu.":"Fallen at wave "+wave+". Tap attack for the menu."):"Wave "+wave+"/15 · "+(foes[0]&&foes[0].boss?"Haze of Misery "+Math.ceil(foes[0].hp/12)+"% · ":"")+"";
+ hud.textContent=over?(hp>0?"You beat all 15 waves! Tap Punch for the menu.":"Fallen at wave "+wave+". Tap attack for the menu."):"Wave "+wave+"/15 · "+(foes[0]&&foes[0].boss?(sub?"King Neptune ":"Haze of Misery ")+Math.ceil(foes[0].hp/12)+"% · ":"")+"";
  fill("hpBar",hp,"Health "+Math.max(0,Math.round(hp)));
  fill("b1",meter,ab[0]+(meter>=100?" ready!":" "+Math.round(meter)+"%"));
  fill("b2",clock,stop>0?"Time stopped "+Math.ceil(stop):rage>0?"Raging "+Math.ceil(rage):ab[1]+(clock>=100?" ready!":" "+Math.floor(clock)+"%"));
@@ -248,15 +324,42 @@ function flyKnives(dt){knives=knives.filter(k=>{const p=k.m.position;p.x+=k.x*dt
  if(f||k.life<=0){scene.remove(k.m);return false}return true})}
 function warp(){const p=hero.position,d=f=>Math.hypot(f.m.position.x-p.x,f.m.position.z-p.z),f=[...foes].sort((a,b)=>d(a)-d(b))[0];
  spark(p.clone().setY(1),20);
- if(f){const q=f.m.position,a=Math.atan2(q.x-p.x,q.z-p.z),gap=f.boss?2.4:1.3;p.x=q.x+Math.sin(a)*gap;p.z=q.z+Math.cos(a)*gap;keep(p);hero.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);area(q.x,q.z,2.5,35,0)}
+ if(f){const q=f.m.position,a=Math.atan2(q.x-p.x,q.z-p.z),gap=f.boss?2.4:1.3;p.x=q.x+Math.sin(a)*gap;p.z=q.z+Math.cos(a)*gap;keep(p);hero.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);area(q.x,q.z,2.5,35,0);
+  const face=hero.rotation.y;warpSpot.set(q.x+Math.sin(face)*1.7,0,q.z+Math.cos(face)*1.7);warpFace=face+Math.PI;warpT=.8;
+  for(let i=0;i<24;i++)flicker(warpSpot.x,2,warpSpot.z,Math.random()*8-4,Math.random()*7,Math.random()*8-4,.45)}
  else{p.x+=Math.sin(hero.rotation.y)*6;p.z+=Math.cos(hero.rotation.y)*6;keep(p)}
  spark(p.clone().setY(1),20)}
+function glacier(){sweep=.4;const p=hero.position,a=hero.rotation.y;
+ for(const f of foes){const dx=f.m.position.x-p.x,dz=f.m.position.z-p.z,d=Math.hypot(dx,dz);
+  if(d<5.5&&(dx*Math.sin(a)+dz*Math.cos(a)>0||d<1.5)){f.hp-=35*power;f.ice=f.boss?.6:2;spark(f.m.position,10)}}
+ const g=new THREE.Group();mesh(new THREE.TorusGeometry(3.5,.22,8,40,Math.PI),mat(0xbfefff,0x3fa8e0),0,0,0,g).rotation.x=Math.PI/2;
+ g.position.set(p.x,p.y+.9,p.z);g.rotation.y=a;scene.add(g);sparks.push({m:g,life:.3,v:new THREE.Vector3(0,3,0)})}
+const gold=mat(0xffd24a,0xd08a00);
+const art=document.createElement("canvas");art.width=64;art.height=96;
+{const c=art.getContext("2d"),grad=c.createRadialGradient(32,68,2,32,58,46);
+ for(const[at,col]of[[0,"#fffbe0"],[.3,"#ffe14a"],[.65,"rgba(255,160,0,.85)"],[1,"rgba(220,90,0,0)"]])grad.addColorStop(at,col);
+ c.fillStyle=grad;c.beginPath();c.moveTo(32,2);c.bezierCurveTo(38,30,62,45,58,68);c.bezierCurveTo(54,98,10,98,6,68);c.bezierCurveTo(3,46,24,36,32,2);c.fill()}
+const flameMat=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(art),blending:THREE.AdditiveBlending,depthWrite:false});
+function groundFire(dt,near){const p=hero.position;
+ if(flare>0&&!near&&Math.random()<dt*7){const d=hero.rotation.y+(Math.random()-.5)*Math.PI/2,r=1.5+Math.random()*4.5,g=new THREE.Group();g.position.set(p.x+Math.sin(d)*r,0,p.z+Math.cos(d)*r);keep(g.position);
+  for(let i=0;i<4;i++){const s=new THREE.Sprite(flameMat);s.center.set(.5,.08);s.position.set(Math.random()*.9-.45,0,Math.random()*.9-.45);g.add(s)}scene.add(g);patches.push({g,life:8})}
+ patches=patches.filter(o=>{o.life-=dt;const k=Math.min(1,o.life);
+  o.g.children.forEach((s,i)=>{const w=Math.sin(o.life*13+i*2);s.scale.set((.65+w*.1)*k,(1.1+w*.3)*k,1)});
+  for(const f of foes)if(Math.hypot(f.m.position.x-o.g.position.x,f.m.position.z-o.g.position.z)<(f.boss?2:1))f.burn=5;
+  if(o.life>0)return true;scene.remove(o.g);return false})}
+function flicker(x,y,z,vx,vy,vz,life){const m=new THREE.Sprite(flameMat),size=.45+Math.random()*.7;m.position.set(x,y,z);m.scale.set(size,size*1.5,1);scene.add(m);sparks.push({m,life,v:new THREE.Vector3(vx,vy,vz)})}
+function flames(dt){let near=false;flare-=dt;const p=hero.position,a=hero.rotation.y;
+ if(flare>0)for(let i=0;i<4;i++){const d=a+(Math.random()-.5)*Math.PI/2,s=11+Math.random()*3;const m=warden.localToWorld(new THREE.Vector3(0,2.97,.95));flicker(m.x,m.y,m.z,Math.sin(d)*s,Math.random()*1.5,Math.cos(d)*s,.5)}
+ for(const f of foes){const q=f.m.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
+  if(flare>0&&d<6.5&&(d<1.2||(dx*Math.sin(a)+dz*Math.cos(a))/d>.707)){f.burn=5;near=true}
+  if(f.burn>0){f.burn-=dt;f.hp-=8*power*dt;if(Math.random()<dt*14)flicker(q.x+(Math.random()-.5),q.y+.3,q.z+(Math.random()-.5),0,5,0,.4)}}
+ groundFire(dt,near)}
 function fill(id,v,label){const e=document.getElementById(id);e.firstChild.style.width=Math.max(0,Math.min(100,v))+"%";e.lastChild.textContent=label}
 for(const[name,info,body,glow,top,pw,sp,A,B]of[
  ["Cogsworn Vale","Balanced",0xc99a3b,0x3fffd8,0x3d7be0,1,7,"Shield Smash","Time Stop"],
- ["Rime Sable","Fast, lighter hits",0xb8c4d6,0x7ab8ff,0x8a4fd0,.8,9,"Ice Nova","Blink"],
+ ["Rime Sable","Fast, lighter hits",0xb8c4d6,0x7ab8ff,0x8a4fd0,.8,9,"Ice Nova","Glacier Slash"],
  ["Ashen Korr","Slow, heavy hits",0x55464a,0xff7a2a,0xc0392b,1.4,5.5,"Quake","Rage"],
- ["Marigold Finch","Quick and sharp",0xf2c418,0xfff27a,0,.9,8,"Knives","Warp"]]){
+ ["Marigold Finch","Quick and sharp",0xf2c418,0xfff27a,0,.9,8,"Gold Flare","Warp"]]){
  const b=document.createElement("button");b.textContent=name+": "+info+". "+A+" and "+B;
  b.onclick=()=>{reset();setModel(name);ab=[A,B];document.querySelector("[data-k=b]").textContent=A;document.querySelector("[data-k=t]").textContent=B;brass.color.set(body);brass.emissive.set(0);teal.color.set(glow);teal.emissive.set(glow);power=pw;spd=sp;menu.hidden=true};
  menu.append(b)}
